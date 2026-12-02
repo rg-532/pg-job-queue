@@ -4,10 +4,36 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-pg-job-queue is a durable job queue backed by PostgreSQL. Jobs are submitted via HTTP POST requests, and the system ensures they are completed.
+pg-job-queue is a durable job queue backed by PostgreSQL: clients submit jobs over HTTP, and separate worker processes pick them up and run them reliably in the background. It is a portfolio/learning project aimed at backend-infrastructure roles, and the first in a series (later ones are in Go).
 
-## Status
+`GUIDANCE.md` explains the concepts in plain language; `REQUIREMENTS.md` is the spec and milestone schedule. Read both before starting work.
 
-The repository is at its initial commit: only `README.md` and a standard Python `.gitignore` exist. There is no source code, dependency manifest, build tooling, or test suite yet. The project is intended to be Python (inferred from `.gitignore`).
+### Intended architecture
 
-When code is added, update this file with the actual build/lint/test commands (including how to run a single test) and the high-level architecture (HTTP intake → Postgres persistence → worker execution/retry flow).
+- **API** (Python, FastAPI): accepts `POST /jobs`, stores the job in Postgres as `queued`, returns a job id.
+- **Postgres**: the queue itself is a table. Jobs carry status, inputs and attempt count.
+- **Workers** (several containers): loop taking the oldest queued job, running it, recording the result. Failed jobs retry with growing delays, then move to a dead-letter table.
+- Everything starts with `docker compose up`. Integration tests run against a real Postgres (Testcontainers). Later: GitHub Actions CI, Prometheus metrics + Grafana, k6 load tests.
+
+### Status
+
+Pre-code: no source, dependency manifest or tests exist yet. When they do, add the real build/lint/test commands here (including how to run a single test).
+
+## How we work
+
+### This is a learning project
+
+The user is learning backend-infrastructure skills by building this. The goal is for them to *discover and understand* the classic job-queue problems (concurrent workers grabbing the same job, workers crashing mid-job, duplicate submissions, retry storms, poison jobs, etc.), not to receive pre-solved answers.
+
+- Do not proactively introduce solutions to textbook queue problems (row locking strategies, leases/visibility timeouts, idempotency keys, backoff, DLQ design) ahead of the milestone that covers them, and don't silently bake them into code written for earlier milestones.
+- When the user hits one of these problems, help them see *why* it happens (a failing test, a reproduction, a guiding question) before discussing fixes. Prefer explaining trade-offs over handing down the answer.
+- The user may explicitly ask you to just implement something (as in a normal job). When they do, do it, and briefly explain the key decisions.
+- Boilerplate (project setup, Docker Compose wiring, config, tooling) is not the learning target. It's fine to help directly with it.
+
+### Deadlines matter
+
+Time management is an explicit improvement goal for the user. Every milestone in `REQUIREMENTS.md` has a target date.
+
+- Keep work scoped to the current milestone; flag scope creep and gold-plating.
+- When a task looks likely to blow its deadline, say so early and propose what to cut or defer.
+- At the start of a session, check the current date against the milestone schedule and mention whether we're on track.
