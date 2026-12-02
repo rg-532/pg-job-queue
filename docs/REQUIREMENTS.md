@@ -1,7 +1,5 @@
 # Requirements: PostgreSQL Job Queue
 
-Start: 2026-12-02 · Target finish: 2026-12-11
-
 This states *what* the system must do and how we'll know it does. *How* to achieve it is deliberately left open: working that out is the point of the project (see `GUIDANCE.md` for the concepts).
 
 ## Goal
@@ -36,19 +34,17 @@ A service that accepts jobs over HTTP, stores them durably in Postgres, and has 
 | NFR6 | A load test measures throughput (jobs/s) and p99 job latency, and the numbers are recorded in the README with the setup used. | M5 |
 | NFR7 | Each milestone ends with code pushed to GitHub and a README update. | All |
 
-## Milestones and deadlines
+## Milestones
 
-Each milestone ends with a review before the next one starts.
+Each milestone ends with a review before the next one starts. Time spans and dates are tracked in `PROGRESS.md` (local only, not committed).
 
-| Milestone | Scope | Done when | Due |
-| --- | --- | --- | --- |
-| M1 | FR1–FR4, NFR1–NFR2 | `docker compose up` works; a submitted job reaches `done`; one integration test passes | **Fri 2026-12-04** |
-| M2 | FR5–FR6 | A test shows a failing job retrying with growing delays and then being dead-lettered | **Sun 2026-12-06** |
-| M3 | FR7–FR9 | A test runs several workers on many jobs with no double-runs; a test kills a worker mid-job and the job still completes; a duplicate submission creates one job | **Tue 2026-12-08** |
-| M4 | NFR3–NFR5 | Green CI badge on GitHub; dashboard screenshot in the README | **Thu 2026-12-10** |
-| M5 | NFR6 | Throughput and p99 in the README | **Fri 2026-12-11** |
-
-If a milestone slips, re-plan the remaining dates immediately rather than compressing silently.
+| Milestone | Scope | Done when |
+| --- | --- | --- |
+| M1 | FR1–FR4, NFR1–NFR2 | `docker compose up` works; a submitted job reaches `done`; one integration test passes |
+| M2 | FR5–FR6 | A test shows a failing job retrying with growing delays and then being dead-lettered |
+| M3 | FR7–FR9 | A test runs several workers on many jobs with no double-runs; a test kills a worker mid-job and the job still completes; a duplicate submission creates one job |
+| M4 | NFR3–NFR5 | Green CI badge on GitHub; dashboard screenshot in the README |
+| M5 | NFR6 | Throughput and p99 in the README |
 
 ## Out of scope (for now)
 
