@@ -1,0 +1,22 @@
+# Environments and VCS
+.venv/
+.git/
+.gitignore
+.dockerignore
+
+# Caches (** = at any depth; unlike .gitignore, a bare name only matches at the root)
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Editor and tooling
+.vscode/
+.claude/
+
+# Docs not needed at runtime (README.md is kept: pyproject.toml references it)
+docs/
+CLAUDE.md
+PROGRESS.md
+REQUIREMENTS.md
+GUIDANCE.md

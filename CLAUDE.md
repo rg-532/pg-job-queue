@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 pg-job-queue is a durable job queue backed by PostgreSQL: clients submit jobs over HTTP, and separate worker processes pick them up and run them reliably in the background. It is a portfolio/learning project aimed at backend-infrastructure roles, and the first in a series (later ones are in Go).
 
-`GUIDANCE.md` explains the concepts in plain language; `REQUIREMENTS.md` is the spec and milestone scope. Read both before starting work.
+`docs/GUIDANCE.md` explains the concepts in plain language; `docs/REQUIREMENTS.md` is the spec and milestone scope. Read both before starting work.
 
 ### Intended architecture
 
@@ -32,8 +32,8 @@ The user is learning backend-infrastructure skills by building this. The goal is
 
 ### Deadlines matter
 
-Time management is an explicit improvement goal for the user. `PROGRESS.md` (gitignored, local only) holds each milestone's span in workdays, its start/end dates and a workday log. The user works flexibly (~5–6 days a week, no fixed days off), so lateness is measured in workdays used vs. span, not calendar dates.
+Time management is an explicit improvement goal for the user. `docs/PROGRESS.md` (gitignored, local only) holds each milestone's span in workdays, its start/end dates and a workday log. The user works flexibly (~5–6 days a week, no fixed days off), so lateness is measured in workdays used vs. span, not calendar dates.
 
 - Keep work scoped to the current milestone; flag scope creep and gold-plating.
 - When a task looks likely to blow its span, say so early and propose what to cut or defer.
-- At the start of a session, read `PROGRESS.md`, mention whether we're on track, and offer to log the day. When a day off has happened, shift the projected dates of the remaining milestones.
+- At the start of a session, read `docs/PROGRESS.md`, mention whether we're on track, and offer to log the day. When a day off has happened, shift the projected dates of the remaining milestones.

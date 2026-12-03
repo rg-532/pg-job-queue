@@ -1,0 +1,49 @@
+# Fixed project name: prefixes containers, networks and volumes (e.g. pg-job-queue_pgdata).
+name: pg-job-queue
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      # Dev-only credentials. Only applied when the volume is first initialised.
+      POSTGRES_USER: queue
+      POSTGRES_PASSWORD: queue
+      POSTGRES_DB: queue
+    volumes:
+      # Postgres 18+ images expect the mount at /var/lib/postgresql (not .../data).
+      - pgdata:/var/lib/postgresql
+      # Scripts in this folder run once, when the volume is first initialised.
+      - ./db/create_tables.sql:/docker-entrypoint-initdb.d/001_create_tables.sql:ro
+    ports:
+      - "5432:5432" # Exposed to the host for debugging (psql, SQLTools).
+    healthcheck:
+      # "Healthy" = Postgres accepts connections, not just "container started".
+      test: ["CMD-SHELL", "pg_isready -U queue -d queue"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: .
+    # command: TODO - start the FastAPI app
+    environment:
+      # "db" resolves to the db container on the Compose network.
+      DATABASE_URL: postgresql://queue:queue@db:5432/queue
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: . # Same image as api; only the command differs.
+    # command: TODO - start the worker loop
+    environment:
+      DATABASE_URL: postgresql://queue:queue@db:5432/queue
+    depends_on:
+      db:
+        condition: service_healthy
+    # No ports: workers only talk to Postgres. Scale with: docker compose up --scale worker=3
+
+volumes:
+  pgdata:
