@@ -15,9 +15,12 @@ pg-job-queue is a durable job queue backed by PostgreSQL: clients submit jobs ov
 - **Workers** (several containers): loop taking the oldest queued job, running it, recording the result. Failed jobs retry with growing delays, then move to a dead-letter table.
 - Everything starts with `docker compose up`. Integration tests run against a real Postgres (Testcontainers). Later: GitHub Actions CI, Prometheus metrics + Grafana, k6 load tests.
 
-### Status
+### Layout and commands
 
-Pre-code: no source, dependency manifest or tests exist yet. When they do, add the real build/lint/test commands here (including how to run a single test).
+- `src/pg_job_queue/`: `api.py` (FastAPI app), `worker.py` (polling loop), `jobs.py` (job types: payload model + handler, and the `REGISTRY` both sides use), `db.py` (connection settings from `DATABASE_URL`).
+- `db/create_tables.sql`: schema, applied by the Postgres image on first init of the volume only. After changing it: `docker compose down -v && docker compose up`.
+- `docker compose up --build`: run everything. API docs (Swagger) at http://localhost:8000/docs.
+- Tests: `uv run pytest` (needs Docker: Testcontainers starts a throwaway Postgres per session). Single test: `uv run pytest tests/test_end_to_end.py::test_submitted_sleep_job_runs_to_done`. Fixtures in `tests/conftest.py`: the API runs in-process via `TestClient`, the worker via `process_one()`.
 
 ## How we work
 
@@ -28,6 +31,7 @@ The user is learning backend-infrastructure skills by building this. The goal is
 - Do not proactively introduce solutions to textbook queue problems (row locking strategies, leases/visibility timeouts, idempotency keys, backoff, DLQ design) ahead of the milestone that covers them, and don't silently bake them into code written for earlier milestones.
 - When the user hits one of these problems, help them see *why* it happens (a failing test, a reproduction, a guiding question) before discussing fixes. Prefer explaining trade-offs over handing down the answer.
 - The user may explicitly ask you to just implement something (as in a normal job). When they do, do it, and briefly explain the key decisions.
+- The rules above always apply. Separately, the user can switch on `/learning-mode` (a user-level skill), where they write the core code themselves and you guide and review. It stays on until they say to exit it.
 - Boilerplate (project setup, Docker Compose wiring, config, tooling) is not the learning target. It's fine to help directly with it.
 
 ### Deadlines matter

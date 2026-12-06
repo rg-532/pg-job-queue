@@ -20,3 +20,6 @@ CLAUDE.md
 PROGRESS.md
 REQUIREMENTS.md
 GUIDANCE.md
+
+# SQL files are mounted into the db container from the host, not needed in the app image
+db/

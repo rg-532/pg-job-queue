@@ -224,3 +224,9 @@ __marimo__/
 
 # Local progress tracking (personal schedule, not committed)
 PROGRESS.md
+
+# Personal SQL scratch file
+db/scratch.sql
+
+# Personal lessons notes
+docs/LESSONS.md
