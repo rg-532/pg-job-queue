@@ -1,4 +1,4 @@
-"""Worker tests against a real worker process: pick-up (FR4) and graceful shutdown."""
+"""Real worker process tests: the program starts, picks up jobs (FR4), survives bad data and shuts down cleanly."""
 
 import os
 import signal
@@ -8,13 +8,10 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from uuid import UUID
 
-import psycopg
 import pytest
-from psycopg.rows import DictRow
-from psycopg.types.json import Jsonb
+from helpers import DBConn, get_job, insert_job
 
 Worker = subprocess.Popen[bytes]
-DBConn = psycopg.Connection[DictRow]
 
 
 @pytest.fixture
@@ -37,26 +34,6 @@ def start_worker(database_url: str) -> Iterator[Callable[[], Worker]]:
         worker.wait()
 
 
-@pytest.fixture
-def add_job_to_db(db_conn: DBConn) -> Callable[[float], DictRow]:
-    """Insert a sleep job directly with SQL, so worker tests don't depend on the API."""
-
-    def _adder(duration: float) -> DictRow:
-        row = db_conn.execute(
-            "INSERT INTO jobs (type, payload) VALUES (%s, %s) RETURNING *",
-            ("sleep", Jsonb({"seconds": duration})),
-        ).fetchone()
-        assert row is not None  # INSERT ... RETURNING always returns the row
-        return row
-
-    return _adder
-
-
-def get_job_status(db_conn: DBConn, job_id: UUID) -> str | None:
-    row = db_conn.execute("SELECT status FROM jobs WHERE id = %s", (job_id,)).fetchone()
-    return row["status"] if row else None
-
-
 def poll_for_status(
     db_conn: DBConn,
     job_id: UUID,
@@ -70,7 +47,7 @@ def poll_for_status(
     deadline = time.monotonic() + timeout
     status = None
     while time.monotonic() < deadline:
-        status = get_job_status(db_conn, job_id)
+        status = get_job(db_conn, job_id)["status"]
         if status == expected:
             return
         for worker in workers:
@@ -82,10 +59,9 @@ def poll_for_status(
 
 def test_new_worker_picks_up_existing_job(
     db_conn: DBConn,
-    add_job_to_db: Callable[[float], DictRow],
     start_worker: Callable[[], Worker],
 ) -> None:
-    job = add_job_to_db(0.1)
+    job = insert_job(db_conn)
     worker = start_worker()
 
     poll_for_status(db_conn, job["id"], "done", workers=[worker])
@@ -94,7 +70,6 @@ def test_new_worker_picks_up_existing_job(
 def test_existing_worker_picks_up_new_job(
     db_conn: DBConn,
     start_worker: Callable[[], Worker],
-    add_job_to_db: Callable[[float], DictRow],
 ) -> None:
     worker = start_worker()
     # Give the worker time to start and reach its idle polling loop, so the job
@@ -102,7 +77,7 @@ def test_existing_worker_picks_up_new_job(
     time.sleep(1)
     assert worker.poll() is None, "worker exited during startup"
 
-    job = add_job_to_db(0.1)
+    job = insert_job(db_conn)
 
     poll_for_status(db_conn, job["id"], "done", workers=[worker])
 
@@ -120,13 +95,25 @@ def test_idle_worker_stops_cleanly_on_sigterm(start_worker: Callable[[], Worker]
 def test_worker_finishes_current_job_before_stopping(
     db_conn: DBConn,
     start_worker: Callable[[], Worker],
-    add_job_to_db: Callable[[float], DictRow],
 ) -> None:
-    job = add_job_to_db(1.5)
+    job = insert_job(db_conn, {"seconds": 1.5})
     worker = start_worker()
     poll_for_status(db_conn, job["id"], "running", workers=[worker])
 
     worker.send_signal(signal.SIGTERM)
 
     assert worker.wait(timeout=5) == 0
-    assert get_job_status(db_conn, job["id"]) == "done"
+    assert get_job(db_conn, job["id"])["status"] == "done"
+
+
+def test_worker_survives_bad_job_and_processes_the_next(
+    db_conn: DBConn,
+    start_worker: Callable[[], Worker],
+) -> None:
+    bad = insert_job(db_conn, {"seconds": "abc"})
+    good = insert_job(db_conn)  # queued behind the bad one
+    worker = start_worker()
+
+    poll_for_status(db_conn, bad["id"], "failed", workers=[worker])
+    poll_for_status(db_conn, good["id"], "done", workers=[worker])
+    assert worker.poll() is None, "worker should still be running"

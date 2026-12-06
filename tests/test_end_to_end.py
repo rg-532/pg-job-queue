@@ -1,13 +1,12 @@
 """M1: a submitted job is picked up by the worker and finishes."""
 
-import psycopg
 from fastapi.testclient import TestClient
-from psycopg.rows import DictRow
 
+from pg_job_queue.types_ import DBConn
 from pg_job_queue.worker import process_one
 
 
-def test_submitted_sleep_job_runs_to_done(api: TestClient, db_conn: psycopg.Connection[DictRow]) -> None:
+def test_submitted_sleep_job_runs_to_done(api: TestClient, db_conn: DBConn) -> None:
     # Submit
     response = api.post("/jobs", json={"type": "sleep", "payload": {"seconds": 0.1}})
     assert response.status_code == 202

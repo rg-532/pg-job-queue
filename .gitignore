@@ -222,11 +222,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Local progress tracking (personal schedule, not committed)
-PROGRESS.md
-
 # Personal SQL scratch file
 db/scratch.sql
 
-# Personal lessons notes
-docs/LESSONS.md
+# docs/: only the shared project docs are committed; everything else there
+# (progress, lessons, reviews, anything new) stays local.
+docs/*
+!docs/GUIDANCE.md
+!docs/REQUIREMENTS.md

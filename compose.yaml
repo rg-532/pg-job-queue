@@ -25,6 +25,7 @@ services:
 
   api:
     build: .
+    restart: unless-stopped # Restart after crashes (e.g. a Postgres restart drops connections).
     command: ["uvicorn", "pg_job_queue.api:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       # "db" resolves to the db container on the Compose network.
@@ -37,6 +38,7 @@ services:
 
   worker:
     build: . # Same image as api; only the command differs.
+    restart: unless-stopped
     command: ["python", "-m", "pg_job_queue.worker"]
     environment:
       DATABASE_URL: postgresql://queue:queue@db:5432/queue

@@ -6,10 +6,12 @@ from pathlib import Path
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
-from psycopg.rows import DictRow, dict_row
+from psycopg.rows import dict_row
 from testcontainers.community.postgres import PostgresContainer
 
 SCHEMA = Path(__file__).parent.parent / "db" / "create_tables.sql"
+
+from pg_job_queue.types_ import DBConn
 
 
 @pytest.fixture(scope="session")
@@ -41,7 +43,7 @@ def api() -> Iterator[TestClient]:
 
 
 @pytest.fixture
-def db_conn(database_url: str) -> Iterator[psycopg.Connection[DictRow]]:
+def db_conn(database_url: str) -> Iterator[DBConn]:
     """A connection configured like the worker's own."""
-    with psycopg.Connection[DictRow].connect(database_url, row_factory=dict_row, autocommit=True) as conn:
+    with DBConn.connect(database_url, row_factory=dict_row, autocommit=True) as conn:
         yield conn

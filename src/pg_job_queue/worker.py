@@ -6,21 +6,22 @@ Run with: python -m pg_job_queue.worker
 import logging
 import signal
 import time
-from typing import Any
+from types import FrameType
+from uuid import UUID
 
-import psycopg
-from psycopg.rows import DictRow, dict_row
+from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from pg_job_queue.db import database_url
 from pg_job_queue.jobs import REGISTRY
+from pg_job_queue.types_ import DBConn, JSONDict
 
 log = logging.getLogger("pg_job_queue.worker")
 
 POLL_INTERVAL_SECONDS = 1.0
 
 
-def claim_next_job(conn: psycopg.Connection[DictRow]) -> dict[str, Any] | None:
+def claim_next_job(conn: DBConn) -> JSONDict | None:
     """Mark the oldest queued job as running and return it (None if the queue is empty)."""
     with conn.transaction():
         return conn.execute(
@@ -38,13 +39,13 @@ def claim_next_job(conn: psycopg.Connection[DictRow]) -> dict[str, Any] | None:
         ).fetchone()
 
 
-def run_job(job: dict[str, Any]) -> dict[str, Any]:
+def run_job(job: JSONDict) -> JSONDict:
     job_type = REGISTRY[job["type"]]
     payload = job_type.payload_model.model_validate(job["payload"])
     return job_type.handler(payload)
 
 
-def finish_job(conn: psycopg.Connection[DictRow], job_id, result: dict[str, Any]) -> None:
+def finish_job(conn: DBConn, job_id: UUID, result: JSONDict) -> None:
     with conn.transaction():
         conn.execute(
             "UPDATE jobs SET status = 'done', result = %s WHERE id = %s",
@@ -52,7 +53,7 @@ def finish_job(conn: psycopg.Connection[DictRow], job_id, result: dict[str, Any]
         )
 
 
-def fail_job(conn: psycopg.Connection[DictRow], job_id, error: str) -> None:
+def fail_job(conn: DBConn, job_id: UUID, error: str) -> None:
     with conn.transaction():
         conn.execute(
             "UPDATE jobs SET status = 'failed', last_error = %s WHERE id = %s",
@@ -60,7 +61,7 @@ def fail_job(conn: psycopg.Connection[DictRow], job_id, error: str) -> None:
         )
 
 
-def process_one(conn: psycopg.Connection[DictRow]) -> bool:
+def process_one(conn: DBConn) -> bool:
     """Claim and run a single job. Returns False if there was nothing to do."""
     job = claim_next_job(conn)
     if job is None:
@@ -85,7 +86,7 @@ def main() -> None:
     # Stop the loop cleanly on Ctrl+C / `docker compose stop` (SIGTERM).
     stopping = False
 
-    def request_stop(signum, frame):
+    def request_stop(signum: int, frame: FrameType | None) -> None:
         nonlocal stopping
         stopping = True
         log.info("stop requested, finishing current job")
@@ -93,7 +94,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
 
-    with psycopg.Connection[DictRow].connect(database_url(), row_factory=dict_row, autocommit=True) as conn:
+    with DBConn.connect(database_url(), row_factory=dict_row, autocommit=True) as conn:
         log.info("worker started")
         while not stopping:
             if not process_one(conn):

@@ -1,12 +1,10 @@
 """API tests: submitting a job stores it correctly (FR1, FR2) and it can be fetched (FR3)."""
 
 import httpx2
-import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from helpers import DBConn
 from psycopg.rows import DictRow
-
-DBConn = psycopg.Connection[DictRow]
 
 
 @pytest.fixture
@@ -43,3 +41,36 @@ def test_submitted_job_in_db(posted_job: httpx2.Response, job_in_db: DictRow | N
     assert job_in_db["attempts"] == 0
     assert job_in_db["result"] is None
     assert job_in_db["last_error"] is None
+
+
+def count_jobs(db_conn: DBConn) -> int:
+    row = db_conn.execute("SELECT count(*) AS n FROM jobs").fetchone()
+    assert row is not None
+    return row["n"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param({"type": "nope", "payload": {"seconds": 1}}, id="unknown-type"),
+        pytest.param({"type": "sleep", "payload": {"seconds": -1}}, id="out-of-range"),
+        pytest.param({"type": "sleep", "payload": {"seconds": "abc"}}, id="wrong-value-type"),
+        pytest.param({"type": "sleep", "payload": {}}, id="missing-field"),
+        pytest.param({"type": "sleep"}, id="missing-payload"),
+    ],
+)
+def test_invalid_submission_is_rejected_and_not_stored(api: TestClient, db_conn: DBConn, body: dict) -> None:
+    response = api.post("/jobs", json=body)
+
+    assert response.status_code == 422
+    assert count_jobs(db_conn) == 0
+
+
+def test_unknown_job_id_returns_404(api: TestClient) -> None:
+    response = api.get("/jobs/00000000-0000-0000-0000-000000000000")
+
+    assert response.status_code == 404
+
+
+def test_malformed_job_id_is_rejected(api: TestClient) -> None:
+    assert api.get("/jobs/not-a-uuid").status_code == 422

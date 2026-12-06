@@ -1,4 +1,8 @@
-"""Pure unit tests: job types and dispatch, no database."""
+"""Pure unit tests: our own logic in job types and dispatch, no database.
+
+Validation rules themselves (e.g. Field bounds) are Pydantic's job and are not
+re-tested here; that the API applies them is covered in test_api.py.
+"""
 
 from typing import get_args
 
@@ -7,27 +11,6 @@ from pydantic import ValidationError
 
 from pg_job_queue.jobs import REGISTRY, SleepJob, SleepPayload, run_sleep
 from pg_job_queue.worker import run_job
-
-
-class TestSleepPayload:
-    @pytest.mark.parametrize("seconds", [0, 0.5, 600])
-    def test_accepts_range(self, seconds: float) -> None:
-        assert SleepPayload(seconds=seconds).seconds == seconds
-
-    @pytest.mark.parametrize("seconds", [-0.1, 600.1, "abc", None])
-    def test_rejects_out_of_range_or_wrong_type(self, seconds: object) -> None:
-        with pytest.raises(ValidationError):
-            SleepPayload.model_validate({"seconds": seconds})
-
-    def test_rejects_missing_seconds(self) -> None:
-        with pytest.raises(ValidationError):
-            SleepPayload.model_validate({})
-
-
-class TestSleepJob:
-    def test_rejects_other_type(self) -> None:
-        with pytest.raises(ValidationError):
-            SleepJob.model_validate({"type": "nope", "payload": {"seconds": 1}})
 
 
 def test_run_sleep_returns_seconds_slept() -> None:

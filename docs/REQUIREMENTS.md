@@ -32,7 +32,7 @@ A service that accepts jobs over HTTP, stores them durably in Postgres, and has 
 | NFR4 | The system exposes metrics: jobs submitted, done, failed and dead-lettered; queue length; job duration. Prometheus collects them. | M4 |
 | NFR5 | A Grafana dashboard shows those metrics; a screenshot is in the README. | M4 |
 | NFR6 | A load test measures throughput (jobs/s) and p99 job latency, and the numbers are recorded in the README with the setup used. | M5 |
-| NFR7 | Each milestone ends with code pushed to GitHub and a README update. | All |
+| NFR7 | Each milestone ends with code pushed to GitHub. The README is updated whenever it gains real value, and at the latest in M4 (CI badge, dashboard). | All |
 | NFR8 | Database credentials are not hardcoded in committed files. Each environment supplies them from outside the repo (e.g. an untracked `.env` or secret files), and the repo documents how. | After M5 |
 
 ## Milestones

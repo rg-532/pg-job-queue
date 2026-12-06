@@ -17,9 +17,9 @@
 # Docs not needed at runtime (README.md is kept: pyproject.toml references it)
 docs/
 CLAUDE.md
-PROGRESS.md
-REQUIREMENTS.md
-GUIDANCE.md
+
+# Tests run outside the image (uv run pytest), not inside it
+tests/
 
 # SQL files are mounted into the db container from the host, not needed in the app image
 db/

@@ -12,6 +12,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 # --- sleep -------------------------------------------------------------------
+from pg_job_queue.types_ import JSONDict
 
 
 class SleepPayload(BaseModel):
@@ -23,7 +24,7 @@ class SleepJob(BaseModel):
     payload: SleepPayload
 
 
-def run_sleep(payload: SleepPayload) -> dict[str, Any]:
+def run_sleep(payload: SleepPayload) -> JSONDict:
     time.sleep(payload.seconds)
     return {"slept": payload.seconds}
 
@@ -45,7 +46,7 @@ class JobType:
     """
 
     payload_model: type[BaseModel]
-    handler: Callable[[Any], dict[str, Any]]
+    handler: Callable[[Any], JSONDict]
 
 
 REGISTRY: dict[str, JobType] = {
